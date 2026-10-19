@@ -1,7 +1,5 @@
 # MulleCG
 
-Part of [MulleUI](https://github.com/MulleUI) — UIKit-shaped modular GUI libraries for mulle-objc.
-
 #### Part of [MulleUI](https://github.com/MulleUI) — UIKit-shaped modular GUI libraries for mulle-objc.
 
 MulleCG is the abstract drawing API of MulleUI. It provides `CGContext`,
@@ -268,22 +266,62 @@ an image — or of a `CGFramebuffer`.
 
 ## Add
 
-Use [mulle-sde](//github.com/mulle-sde) to add MulleCG to your project:
+
+
+
+
+### Add MulleCG as a cmake subproject
+
+In your code include its header:
+
+``` c
+#include <MulleCG/MulleCG.h>
+```
+
+Add MulleCG and its dependencies to your `CMakeLists.txt` with
+[FetchContent](https://cmake.org/cmake/help/latest/module/FetchContent.html):
+
+``` cmake
+include( FetchContent)
+
+include_directories( SYSTEM "${CMAKE_BINARY_DIR}/include")
+
+set( MULLEUIBASE_TAG "master" CACHE STRING "branch or tag to fetch MulleUIBase from")
+
+FetchContent_Declare( MULLEUIBASE
+   GIT_REPOSITORY https://github.com/MulleUI/MulleUIBase.git
+   GIT_TAG        "${MULLEUIBASE_TAG}")
+FetchContent_MakeAvailable( MULLEUIBASE)
+
+set( MULLE__OBJC__TOOLS_TAG "master" CACHE STRING "branch or tag to fetch mulle-objc-tools from")
+
+FetchContent_Declare( MULLE__OBJC__TOOLS
+   GIT_REPOSITORY https://github.com/mulle-objc/mulle-objc-tools.git
+   GIT_TAG        "${MULLE__OBJC__TOOLS_TAG}")
+FetchContent_MakeAvailable( MULLE__OBJC__TOOLS)
+
+set( M_TAG "master" CACHE STRING "branch or tag to fetch m from")
+
+FetchContent_Declare( M
+   GIT_REPOSITORY m
+   GIT_TAG        "${M_TAG}")
+FetchContent_MakeAvailable( M)
+
+set( MULLECG_TAG "master" CACHE STRING "branch or tag to fetch MulleCG from")
+
+FetchContent_Declare( MULLECG
+   GIT_REPOSITORY https://github.com/MulleUI/MulleCG.git
+   GIT_TAG        "${MULLECG_TAG}")
+FetchContent_MakeAvailable( MULLECG)
+
+target_link_libraries( ${PROJECT_NAME} PUBLIC MulleCG)
+```
+
+Or add to your mulle-sde project with:
 
 ``` sh
 mulle-sde add github:MulleUI/MulleCG
 ```
-
-To only add the sources of MulleCG with dependency
-sources use [clib](https://github.com/clibs/clib):
-
-
-``` sh
-clib install --out src/MulleUI MulleUI/MulleCG
-```
-
-Add `-isystem src/MulleUI` to your `CFLAGS` and compile all the sources that were downloaded with your project.
-
 
 ## Install
 
