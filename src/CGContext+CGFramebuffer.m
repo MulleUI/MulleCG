@@ -373,7 +373,7 @@ static BOOL   isAccessFromOtherThread( CGContext *self, BOOL defaultFlag)
    if( ! framebuffer)
       return;
 
-   CGImageLogVerbose( framebuffer, "%#@ recycles framebuffer", self);
+   _CGImageLogVerbose( framebuffer, "%#@ recycles framebuffer", self);
 
    [self _removeResourceForKey:(MulleUIResourceStorageKey_t) framebuffer];
    if( ! _MulleObjCRecycleObjectAtomically( &_scratchRenderedFramebuffer, framebuffer))
@@ -413,6 +413,28 @@ static BOOL   isAccessFromOtherThread( CGContext *self, BOOL defaultFlag)
    assert( ! framebuffer || [framebuffer context] == self);
 
    _CGImageLogVerbose( framebuffer, "%#@ repossesses framebuffer", self);
+   return( framebuffer);
+}
+
+
+//
+// Same-thread counterpart to -acquireRenderedFramebuffer. Needed by
+// retained-on-main-thread windows, where rendering and refresh both run on
+// the context's active thread. The drawn framebuffer was already removed from
+// the context resources by -provideRenderedFramebuffer:, so it goes back into
+// the scratch pool via -recycleRenderedFramebuffer:.
+//
+- (id) repossessDrawnFramebuffer
+{
+   id   framebuffer;
+
+   assert( ! isAccessFromOtherThread( self, NO));
+
+   framebuffer = _MulleObjCAcquireObjectAtomically( &_drawnRenderedFramebuffer);
+
+   assert( ! framebuffer || [framebuffer context] == self);
+
+   _CGImageLogVerbose( framebuffer, "%#@ repossesses drawn framebuffer", self);
    return( framebuffer);
 }
 

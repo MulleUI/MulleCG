@@ -165,6 +165,24 @@ MULLE_CG_GLOBAL_VAR mulle_thread_mutex_t   CGLayoutContextFreeTypeLock;
    [self useFont:font];
 }
 
+
+//
+// Select a font through the font function table of the backend. This used to
+// live in the NanoVG category only, which made every non-NanoVG backend (Cairo
+// for one) call into NanoVG with a context that is not an NVGcontext.
+//
+- (void) useFont:(CGFont *) font
+{
+   if( ! font)
+      return;
+
+   if( ! _fontFunctions.fontFaceId)
+      return;
+
+   _fontFunctions.fontFaceId( _fontContext, [font fontID]);
+   _hasLoadedFont = YES;
+}
+
 static char   extreme_chars[] = { '|', '_', 'y', ';', 'X', '`' };
 
 - (CGFloat) fontSizeThatFitsIntoSize:(CGSize) size

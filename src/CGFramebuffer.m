@@ -300,6 +300,24 @@
                             nameUTF8String:(char *) nameUTF8String
                                    context:(CGContext *) context
 {
+   return( [self framebufferWithBitmapSize:size
+                           backgroundColor:color
+                              textureFlags:0
+                              drawFunction:drawFunction
+                                  userInfo:userInfo
+                            nameUTF8String:nameUTF8String
+                                   context:context]);
+}
+
+
++ (instancetype) framebufferWithBitmapSize:(CGPixelSize) size
+                           backgroundColor:(CGColor) color
+                              textureFlags:(NSUInteger) textureFlags
+                              drawFunction:(void (*)( CGContext *context, CGSize size, void *userinfo)) drawFunction
+                                  userInfo:(void *) userInfo
+                            nameUTF8String:(char *) nameUTF8String
+                                   context:(CGContext *) context
+{
    CGFramebuffer                    *cgLayer;
    struct CGFramebufferRenderInfo   memo;
 
@@ -309,7 +327,7 @@
       return( nil);
 
    cgLayer = [self framebufferWithBitmapSize:size
-                                textureFlags:0
+                                textureFlags:textureFlags
                               nameUTF8String:nameUTF8String
                                      context:context];
    [cgLayer beginFBRenderWithBackgroundColor:color
@@ -343,6 +361,8 @@
    [_context flushRender];
    [_context bindFramebuffer:memo->framebuffer];
    [_context changeRender:&memo->frameInfo];
+   // last, so that whatever started in the didBegin hook is undone here
+   [self _didEndFBRender:memo];
 }
 
 
@@ -351,6 +371,13 @@
 {
    MULLE_C_UNUSED( bitmapSize);
    MULLE_C_UNUSED( ratio);
+   // hack for nanovg category
+}
+
+
+- (void) _didEndFBRender:(struct CGFramebufferRenderInfo *) memo
+{
+   MULLE_C_UNUSED( memo);
    // hack for nanovg category
 }
 

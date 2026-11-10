@@ -310,7 +310,7 @@ static void   _linearGradientPoints( CGRect rect,
 @end
 
 
-void   CGContextFillLinearGradient( CGContext *context, CGPoint start, CGPoint end, CGColor startColor, CGColor endColor)
+void   CGContextFillLinearGradient( CGContext *context, CGPoint start, CGColor startColor, CGPoint end, CGColor endColor)
 {
    CGContextSetFillLinearGradient( context, start, end, startColor, endColor);
 }

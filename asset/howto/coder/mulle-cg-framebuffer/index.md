@@ -51,6 +51,7 @@ mulle-sde code search recycleAcquiredRenderedFramebuffer
 | `recycleAcquiredRenderedFramebuffer:` | Foreign thread | Return FB for reuse |
 | `provideRenderedFramebuffer:` | Active thread | Provide FB for foreign consumption |
 | `recycleRenderedFramebuffer:` | Active thread | Recycle FB |
+| `repossessDrawnFramebuffer` | Active thread | Take the just-drawn FB for same-thread refresh (retained-on-main) |
 
 ## Quick recipe: cache complex drawing
 

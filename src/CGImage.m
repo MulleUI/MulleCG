@@ -704,6 +704,7 @@ static struct
                         context:(CGContext *) context
 {
    BOOL                  isFlipped;
+   BOOL                  isPremultiplied;
    CGBitmapEncoding      convertedEncoding;
    CGBitmapEncoding      encoding;
    NSInteger             textureID;
@@ -723,12 +724,22 @@ static struct
 
    encoding          = CGBitmapGetEncoding( bitmap);
    isFlipped         = CGBitmapEncodingIsFlipped( encoding);
+   isPremultiplied   = CGBitmapEncodingHasAlpha( encoding) &&
+                       (CGBitmapEncodingIsPremultipliedAlpha( encoding) ||
+                        (textureFlags & CGImageFlagPremultiplied) != 0);
    convertedEncoding = CGBitmapEncodingRGBABytes;
    if( isFlipped)
    {
       convertedEncoding = CGBitmapEncodingFlipYRGBABytes;
       textureFlags     ^= CGTextureFlipY;
    }
+   if( isPremultiplied)
+   {
+      convertedEncoding |= CGBitmapEncodingPremultipliedAlpha;
+      textureFlags     |= CGImageFlagPremultiplied;
+   }
+   else
+      textureFlags     &= ~CGImageFlagPremultiplied;
 
    convertedBitmapInfo = CGBitmapInfoMake( bitmap.info.size, 0, convertedEncoding);
    if( CGBitmapNeedsConversion( bitmap, convertedBitmapInfo))
@@ -825,7 +836,12 @@ static struct
 
 - (struct CGBitmapInfo) bitmapInfo
 {
-   return( CGBitmapInfoMake( [self bitmapSize], 0, CGBitmapEncodingRGBABytes));
+   CGBitmapEncoding   encoding;
+
+   encoding = CGBitmapEncodingRGBABytes;
+   if( _textureFlags & CGImageFlagPremultiplied)
+      encoding |= CGBitmapEncodingPremultipliedAlpha;
+   return( CGBitmapInfoMake( [self bitmapSize], 0, encoding));
 }
 
 

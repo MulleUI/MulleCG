@@ -60,6 +60,11 @@
 - (CGFloat) fontSizeThatFitsIntoSize:(CGSize) size;
 - (BOOL) useFontWithNameUTF8String:(char *) name;
 
+// select an already created font as the current one. Backend agnostic: it goes
+// through the font function table, so it works for NanoVG, Cairo and any other
+// backend.
+- (void) useFont:(CGFont *) font;
+
 - (struct CGTextMetrics) visualTextMetrics;
 
 @property( assign, getter=isTracingDrawCalls) BOOL   traceDrawCalls MULLE_OBJC_THREADSAFE_METHOD;

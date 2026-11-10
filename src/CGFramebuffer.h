@@ -118,6 +118,17 @@ typedef void   CGFramebufferDrawFunction_t( CGContext *context,
                             nameUTF8String:(char *) nameUTF8String
                                    context:(CGContext *) context;
 
+// Same as above, but lets the caller request framebuffer attachments via
+// CGImageFlags, notably CGImageFlagDepth and CGImageFlagStencilLess. The
+// high-level renderer clears color, depth and stencil (when present).
++ (instancetype) framebufferWithBitmapSize:(CGPixelSize) size
+                           backgroundColor:(CGColor) color
+                              textureFlags:(NSUInteger) textureFlags
+                              drawFunction:(CGFramebufferDrawFunction_t *) drawFunction
+                                  userInfo:(void *) userInfo
+                            nameUTF8String:(char *) nameUTF8String
+                                   context:(CGContext *) context;
+
 // these functions don't setup the view port or clear the CGFramebuffer
 - (void) _beginFBRender:(struct CGFramebufferRenderInfo *) memo;
 - (void) _endFBRender:(struct CGFramebufferRenderInfo *) memo;
@@ -147,6 +158,8 @@ typedef CGFramebuffer   CGLayer;
 // hacks for nanovg (to set )
 - (void) _didBeginFBRenderWithBitmapSize:(CGPixelSize) bitmapSize
                         devicePixelRatio:(CGFloat) ratio;
+// called last in _endFBRender:, after flush, unbind and changeRender:
+- (void) _didEndFBRender:(struct CGFramebufferRenderInfo *) memo;
 - (void) _willEndFBRender:(struct CGFramebufferRenderInfo *) memo;
 - (void) willeEndFBRender:(struct CGFramebufferRenderInfo *) memo;
 

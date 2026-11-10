@@ -40,10 +40,11 @@ CGFunctionTable   CGNullContextFunctionTable;
 
 
 //
-// Overrides only the text *drawing* slots of a font function table with no-ops
-// (textColor/textBackgroundColor/clearType/text/textBox/attributedText),
-// leaving the measurement slots intact. Used by CGNullContext so text drawing
-// through a font-only context does not assert.
+// Overrides the text *drawing* slots of a font function table with no-ops
+// (textColor/textBackgroundColor/clearType/text/textBox/attributedText) and
+// wraps the style-setting slots for tracing, leaving the measurement slots
+// intact. Used by CGNullContext so text drawing through a font-only context
+// does not assert.
 //
 MULLE_CG_GLOBAL
 void   CGNullContextPatchFontFunctionTable( CGFontFunctionTable *table);

@@ -43,13 +43,37 @@
 
 typedef void   CGShaderSetupCallback( CGShaderID shader, void *userInfo);
 
+@class CGFramebuffer;
+
+
+/*
+ * The effect pass is a self-contained render-to-texture pass.
+ *
+ * It requires the following fixed-function state:
+ *
+ *    GL_BLEND         disabled
+ *    GL_CULL_FACE     disabled
+ *    GL_DEPTH_TEST    disabled
+ *    GL_SCISSOR_TEST  disabled
+ *    GL_STENCIL_TEST  disabled
+ *    color mask       RGBA enabled
+ *
+ * The pass sets this state itself after NanoVG has been suspended and does
+ * not inherit the caller's GL state. The state is not restored afterwards;
+ * NanoVG re-establishes its own state on the next flush. Any other raw GL
+ * caller must set up its own state after the effect.
+ */
+void   CGContextSetupForEffectRender( CGContext *context);
+
 
 enum CGUniformType
 {
    CGUniformTypeFloat,
    CGUniformTypeVec2,
    CGUniformTypeVec4,
-   CGUniformTypeInt
+   CGUniformTypeInt,
+   CGUniformTypeVec3,
+   CGUniformTypeSampler
 };
 
 
@@ -61,18 +85,32 @@ struct CGUniform
    {
       float   floatValue;
       float   vec2[2];
+      float   vec3[3];
       float   vec4[4];
       int     intValue;
+      struct
+      {
+         CGTextureID   textureID;
+         NSUInteger    textureFlags;
+      } sampler;
    };
 };
 
 
 @interface CGContext( ImageEffectFuture) < MulleObjCFuture>
 
+- (void) setupForEffectRender;
+
 - (CGImage *) imageByRenderingImage:(CGImage *) image
                          withShader:(CGShaderID) shader
                            uniforms:(struct CGUniform *) uniforms
                               count:(NSUInteger) count;
+
+- (CGImage *) imageByRenderingImage:(CGImage *) image
+                         withShader:(CGShaderID) shader
+                           uniforms:(struct CGUniform *) uniforms
+                              count:(NSUInteger) count
+                             target:(CGFramebuffer *) target;
 
 - (CGImage *) imageByRenderingImage:(CGImage *) image
                          withShader:(CGShaderID) shader

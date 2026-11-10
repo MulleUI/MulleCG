@@ -75,6 +75,7 @@
 
 // these are to be called from the context active thread only
 - (id) repossessRenderedFramebuffer;
+- (id) repossessDrawnFramebuffer;
 - (void) provideRenderedFramebuffer:(CGFramebuffer *) framebuffer;
 - (void) recycleRenderedFramebuffer:(CGFramebuffer *) framebuffer;
 

@@ -48,6 +48,29 @@
 @end
 
 
+#define MULLE_CG_RENDER_STATE_BOUNDARY  1
+
+//
+// Backend-neutral contract for handing the render context to foreign
+// render code (a game, a third-party renderer, an embedded pipeline).
+//
+// A conforming render object MUST publish a documented known-state
+// baseline before and after the foreign draw, and MUST preserve the host's
+// render target, viewport and scissor across it. Context resources
+// (buffers, textures, programs, framebuffers) are never part of the
+// boundary; only volatile pipeline state is normalised.
+//
+// The meaning of "known state" is backend-specific and is supplied by the
+// conforming layer (OpenGL, Metal, D3D, ...). The normative rules are in
+// MulleCG/ANALYSIS-STATE-NANOVG-OPENGL.md §13.
+//
+@protocol CGRenderStateBoundary
+
+@property( assign) BOOL   restoresRenderState;
+
+@end
+
+
 @interface CGContext( Render)
 
 //

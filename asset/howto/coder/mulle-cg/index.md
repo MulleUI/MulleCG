@@ -205,6 +205,8 @@ Or locally:
 
 ## Dumping screenshots of rendered frames
 
+`-D` sets a one-time runtime environment variable for the command, not a compiler define.
+
 ```bash
 mulle-sde -DUIDebuggingFlags=0x08000000 run --mulleui-frames 5 demo
 ```

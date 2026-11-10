@@ -285,3 +285,5 @@ REVIEW.md
 *.*-workspace
 src/PROBLEME
 src/CGDrawable.m.works
+ANALYSIS-*.md
+BUGREPORT-*.md

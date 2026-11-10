@@ -37,6 +37,7 @@ mulle-sde code search beginRender
 ## NVG call tracing with `UIDebuggingFlags`
 
 - `CGContextBase` reads `CGContextDebuggingFlags` first and falls back to `UIDebuggingFlags` in `+initialize` (`src/CGContextBase.m`).
+- These are runtime environment variables, not compiler defines. `mulle-sde -DKEY=VALUE` defines a one-time environment variable for the command; use `-DCFLAGS="-DFLAG=value"` only for actual compiler defines.
 - Draw-call tracing is enabled by `CGContextDebugTraceDrawCalls` (`src/CGContext+DebugPrivate.h`), which maps to `UIGraphicsContextTraceDrawCalls = 0x04000000`.
 - `beginRender:`/`endRender` in `src/CGContext+Render.m` call `CGContextTrace(...)` while that bit is set, producing NVG call tracing.
 

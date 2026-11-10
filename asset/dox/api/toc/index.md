@@ -522,20 +522,26 @@ typedef void CGGPUFramebuffer
 ```c
 typedef void CGShaderSetupCallback(CGShaderID shader, void *userInfo)
 
-enum CGUniformType { CGUniformTypeFloat, CGUniformTypeVec2, CGUniformTypeVec4, CGUniformTypeInt }
+enum CGUniformType { CGUniformTypeFloat, CGUniformTypeVec2, CGUniformTypeVec4, CGUniformTypeInt, CGUniformTypeVec3 }
 
 struct CGUniform {
     char *name;
     enum CGUniformType type;
-    union { float floatValue; float vec2[2]; float vec4[4]; int intValue; };
+    union { float floatValue; float vec2[2]; float vec3[3]; float vec4[4]; int intValue; };
 }
 ```
 
 ```objc
 @interface CGContext( ImageEffectFuture) <MulleObjCFuture>
+- (void) setupForEffectRender
 - (CGImage *) imageByRenderingImage:(CGImage *) image withShader:(CGShaderID) shader uniforms:(struct CGUniform *) uniforms count:(NSUInteger) count
 - (CGImage *) imageByRenderingImage:(CGImage *) image withShader:(CGShaderID) shader setupCallback:(CGShaderSetupCallback *) setup userInfo:(void *) info
 ```
+
+`setupForEffectRender` establishes the GL state required by an effect pass:
+blend, culling, depth, scissor and stencil tests disabled; RGBA color mask
+enabled. The pass does not inherit caller GL state and does not restore it
+afterwards. `CGContextSetupForEffectRender()` is the C entry point.
 
 ### 3.16. `CGContext+CGFramebuffer.h` — Framebuffer Management
 

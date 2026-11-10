@@ -144,7 +144,9 @@ typedef NS_OPTIONS(NSUInteger, CGImageFlags)
    CGImageFlagPremultiplied     = 1<<4,   // Image data has premultiplied alpha
    CGImageFlagNearest           = 1<<5,   // Image interpolation is Nearest instead Linear
    CGImageFlagMSAA              = 1<<6,   // Only usable with nvgluCreateFramebuffer
-   CGImageFlagRBOLess           = 1<<7    // Convenience for framebuffer creation
+   CGImageFlagStencilLess       = 1<<7,   // nvgluCreateFramebuffer: don't attach a stencil RBO
+   CGImageFlagRBOLess           = CGImageFlagStencilLess,  // deprecated alias
+   CGImageFlagDepth             = 1<<9    // nvgluCreateFramebuffer: attach a depth RBO
    // CGImageFlagNoDelete       = 1<<16   // (defined elsewhere)
 };
 
