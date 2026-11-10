@@ -88,6 +88,11 @@ typedef struct CGFunctionTable
    void        (*intersectScissor)( void *vg, CGRect rect);
    void        (*resetScissor)( void *vg);
 
+   // Path clipping (optional, may be NULL)
+   // clip clips to the current path, resetClip removes the path clip
+   void        (*clip)( void *vg);
+   void        (*resetClip)( void *vg);
+
    // Render style
    void        (*shapeAntiAlias)( void *vg, BOOL enable);
    void        (*bezierTessellation)( void *vg, CGTessellation mode);
@@ -125,6 +130,9 @@ typedef struct CGFunctionTable
    // Paint style (set before fill/stroke)
    void        (*setFillLinearGradient)( void *vg, CGPoint start, CGPoint end, CGColor startColor, CGColor endColor);
    void        (*setStrokeLinearGradient)( void *vg, CGPoint start, CGPoint end, CGColor startColor, CGColor endColor);
+   // multi stop variants, count >= 2, locations sorted ascending 0.0 ... 1.0
+   void        (*setFillLinearGradientStops)( void *vg, CGPoint start, CGPoint end, CGColor *colors, CGFloat *locations, NSUInteger count);
+   void        (*setStrokeLinearGradientStops)( void *vg, CGPoint start, CGPoint end, CGColor *colors, CGFloat *locations, NSUInteger count);
    void        (*setFillBoxGradient)( void *vg, CGRect rect, CGFloat cornerRadius, CGColor color, CGFloat feather, CGColor featherColor);
    void        (*setStrokeBoxGradient)( void *vg, CGRect rect, CGFloat cornerRadius, CGColor color, CGFloat feather, CGColor featherColor);
    void        (*setFillRadialGradient)( void *vg, CACircle circle, CGColor outerColor, CGFloat innerRadius, CGColor innerColor);

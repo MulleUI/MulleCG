@@ -361,6 +361,20 @@ static inline void   CGContextResetScissor( CGContext *context)
       CGContextFN(context)->resetScissor( CGContextVG(context));
 }
 
+// Clips subsequent drawing to the current path. Backends without path
+// clipping ignore this.
+static inline void   CGContextClip( CGContext *context)
+{
+   if( context && CGContextFN(context)->clip)
+      CGContextFN(context)->clip( CGContextVG(context));
+}
+
+static inline void   CGContextResetClip( CGContext *context)
+{
+   if( context && CGContextFN(context)->resetClip)
+      CGContextFN(context)->resetClip( CGContextVG(context));
+}
+
 static inline void   CGContextBeginPath( CGContext *context)
 {
    if( context)
@@ -769,6 +783,33 @@ static inline void   CGContextSetStrokeLinearGradient( CGContext *context, CGPoi
 {
    if( context)
       CGContextFN(context)->setStrokeLinearGradient( CGContextVG(context), start, end, startColor, endColor);
+}
+
+// Multi stop linear gradient. Backends without stop support fall back to the
+// first and last color, so the result is degraded, but never wrong type.
+static inline void   CGContextSetFillLinearGradientStops( CGContext *context, CGPoint start, CGPoint end, CGColor *colors, CGFloat *locations, NSUInteger count)
+{
+   if( ! context || ! colors || count < 2)
+      return;
+   if( CGContextFN(context)->setFillLinearGradientStops)
+   {
+      CGContextFN(context)->setFillLinearGradientStops( CGContextVG(context), start, end, colors, locations, count);
+      return;
+   }
+   CGContextSetFillLinearGradient( context, start, end, colors[ 0], colors[ count - 1]);
+}
+
+
+static inline void   CGContextSetStrokeLinearGradientStops( CGContext *context, CGPoint start, CGPoint end, CGColor *colors, CGFloat *locations, NSUInteger count)
+{
+   if( ! context || ! colors || count < 2)
+      return;
+   if( CGContextFN(context)->setStrokeLinearGradientStops)
+   {
+      CGContextFN(context)->setStrokeLinearGradientStops( CGContextVG(context), start, end, colors, locations, count);
+      return;
+   }
+   CGContextSetStrokeLinearGradient( context, start, end, colors[ 0], colors[ count - 1]);
 }
 
 static inline void   CGContextSetFillBoxGradient( CGContext *context, CGRect rect, CGFloat cornerRadius, CGColor color, CGFloat feather, CGColor featherColor)

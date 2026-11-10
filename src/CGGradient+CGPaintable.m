@@ -33,6 +33,7 @@
 //  POSSIBILITY OF SUCH DAMAGE.
 //
 #import "CGGradient.h"
+#import "CGGradient+Private.h"
 #import "CGPaintable.h"
 #import "CGContext+Drawing.h"
 
@@ -143,6 +144,93 @@ static void   _linearGradientPoints( CGRect rect,
    CGContextSetStrokeLinearGradient( context, start, end, startColor, endColor);
    CGContextStrokeWidth( context, strokeWidth);
    CGContextStroke( context);
+}
+
+@end
+
+
+//
+// A multi color gradient keeps drawing with the two color code path, but now
+// forwards all its stops to the backend, which can render real color stops.
+//
+@implementation _CGMultiColorGradient( CGPaintable)
+
+- (void) fillWithBounds:(CGRect) bounds
+                options:(struct CGFillOptions *) options
+                context:(CGContext *) context
+{
+   CGPoint      start, end;
+   CGFloat      alpha;
+   NSUInteger   count, i;
+
+   assert( options);
+
+   count = [self numberOfColors];
+   mulle_alloca_do( tmp_colors, CGColor, count)
+   {
+      mulle_alloca_do( tmp_locations, CGFloat, count)
+      {
+         [self getColors:tmp_colors];
+         [self getLocations:tmp_locations];
+
+         alpha = options->paint.alpha;
+         if( alpha < 0.0)
+            alpha = 0.0;
+         for( i = 0; i < count; i++)
+            tmp_colors[ i] = CGColorMultiplyAlpha( tmp_colors[ i], alpha);
+
+         _linearGradientPoints( bounds,
+                                options->paint.rotation + [self rotation],
+                                options->paint.smoothness,
+                                YES,
+                                &start, &end);
+
+         CGContextSetFillLinearGradientStops( context, start, end,
+                                              tmp_colors, tmp_locations, count);
+         CGContextFill( context);
+      }
+   }
+}
+
+
+- (void) strokeWithBounds:(CGRect) bounds
+              strokeWidth:(CGFloat) strokeWidth
+                  options:(struct CGStrokeOptions *) options
+                  context:(CGContext *) context
+{
+   CGPoint      start, end;
+   CGFloat      alpha;
+   NSUInteger   count, i;
+
+   assert( options);
+   assert( strokeWidth > 0.0f);
+
+   count = [self numberOfColors];
+   mulle_alloca_do( tmp_colors, CGColor, count)
+   {
+      mulle_alloca_do( tmp_locations, CGFloat, count)
+      {
+         [self getColors:tmp_colors];
+         [self getLocations:tmp_locations];
+
+         alpha = options->paint.alpha;
+         if( alpha < 0.0)
+            alpha = 0.0;
+         for( i = 0; i < count; i++)
+            tmp_colors[ i] = CGColorMultiplyAlpha( tmp_colors[ i], alpha);
+
+         _linearGradientPoints( bounds,
+                                options->paint.rotation + [self rotation],
+                                options->paint.smoothness,
+                                YES,
+                                &start, &end);
+
+         CGContextSetStrokeLinearGradientStops( context, start, end,
+                                                tmp_colors, tmp_locations, count);
+         CGContextStrokeWidth( context, strokeWidth);
+         CGContextStroke( context);
+      }
+   }
 }
 
 @end

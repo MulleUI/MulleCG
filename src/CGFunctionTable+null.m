@@ -114,6 +114,9 @@ static void   _scissor( void *vg, CGRect r)                                     
 static void   _intersectScissor( void *vg, CGRect r)                                 { CGNULL_TRACE( "intersectScissor { %.1f, %.1f, %.1f, %.1f }", r.origin.x, r.origin.y, r.size.width, r.size.height); }
 static void   _resetScissor( void *vg)                                               { CGNULL_TRACE( "resetScissor"); }
 
+static void   _clip( void *vg)                                                       { CGNULL_TRACE( "clip"); }
+static void   _resetClip( void *vg)                                                  { CGNULL_TRACE( "resetClip"); }
+
 
 #pragma mark - render style
 
@@ -158,8 +161,9 @@ static void   _precompilePath( void *vg)                                        
 #pragma mark - paint
 
 static void   _setFillLinearGradient( void *vg, CGPoint s, CGPoint e, CGColor sc, CGColor ec)          { CGNULL_TRACE( "setFillLinearGradient { %.1f, %.1f } { %.1f, %.1f } %s %s", s.x, s.y, e.x, e.y, CGColorUTF8String( sc), CGColorUTF8String( ec)); }
-static void   _setStrokeLinearGradient( void *vg, CGPoint s, CGPoint e, CGColor sc, CGColor ec)        { CGNULL_TRACE( "setStrokeLinearGradient { %.1f, %.1f } { %.1f, %.1f } %s %s", s.x, s.y, e.x, e.y, CGColorUTF8String( sc), CGColorUTF8String( ec)); }
-static void   _setFillBoxGradient( void *vg, CGRect r, CGFloat cr, CGColor c, CGFloat f, CGColor fc)   { CGNULL_TRACE( "setFillBoxGradient { %.1f, %.1f, %.1f, %.1f } %.1f %s %.1f %s", r.origin.x, r.origin.y, r.size.width, r.size.height, (double) cr, CGColorUTF8String( c), (double) f, CGColorUTF8String( fc)); }
+static void   _setStrokeLinearGradient( void *vg, CGPoint s, CGPoint e, CGColor sc, CGColor ec)        { CGNULL_TRACE( "setStrokeLinearGradient { %.1f, %.1f } { %.1f, %.1f } %s %s", s.x, s.y, e.x, e.y, CGColorUTF8String( sc), CGColorUTF8String( ec)); }static void   _setFillLinearGradientStops( void *vg, CGPoint s, CGPoint e, CGColor *colors, CGFloat *locations, NSUInteger count)   { CGNULL_TRACE( "setFillLinearGradientStops { %.1f, %.1f } { %.1f, %.1f } %lu stops", s.x, s.y, e.x, e.y, (unsigned long) count); }
+static void   _setStrokeLinearGradientStops( void *vg, CGPoint s, CGPoint e, CGColor *colors, CGFloat *locations, NSUInteger count) { CGNULL_TRACE( "setStrokeLinearGradientStops { %.1f, %.1f } { %.1f, %.1f } %lu stops", s.x, s.y, e.x, e.y, (unsigned long) count); }
+static void   _setFillBoxGradient( void *vg, CGRect r, CGFloat cr, CGColor c, CGFloat f, CGColor fc)    { CGNULL_TRACE( "setFillBoxGradient { %.1f, %.1f, %.1f, %.1f } %.1f %s %.1f %s", r.origin.x, r.origin.y, r.size.width, r.size.height, (double) cr, CGColorUTF8String( c), (double) f, CGColorUTF8String( fc)); }
 static void   _setStrokeBoxGradient( void *vg, CGRect r, CGFloat cr, CGColor c, CGFloat f, CGColor fc) { CGNULL_TRACE( "setStrokeBoxGradient { %.1f, %.1f, %.1f, %.1f } %.1f %s %.1f %s", r.origin.x, r.origin.y, r.size.width, r.size.height, (double) cr, CGColorUTF8String( c), (double) f, CGColorUTF8String( fc)); }
 static void   _setFillRadialGradient( void *vg, CACircle ci, CGColor oc, CGFloat ir, CGColor ic)       { CGNULL_TRACE( "setFillRadialGradient { %.1f, %.1f, %.1f } %s %.1f %s", ci.center.x, ci.center.y, (double) ci.radius, CGColorUTF8String( oc), (double) ir, CGColorUTF8String( ic)); }
 static void   _setStrokeRadialGradient( void *vg, CACircle ci, CGColor oc, CGFloat ir, CGColor ic)     { CGNULL_TRACE( "setStrokeRadialGradient { %.1f, %.1f, %.1f } %s %.1f %s", ci.center.x, ci.center.y, (double) ci.radius, CGColorUTF8String( oc), (double) ir, CGColorUTF8String( ic)); }
@@ -322,6 +326,8 @@ CGFunctionTable   CGNullContextFunctionTable =
    .scissor                       = _scissor,
    .intersectScissor              = _intersectScissor,
    .resetScissor                  = _resetScissor,
+   .clip                          = _clip,
+   .resetClip                     = _resetClip,
 
    .shapeAntiAlias                = _shapeAntiAlias,
    .bezierTessellation            = _bezierTessellation,
@@ -356,6 +362,8 @@ CGFunctionTable   CGNullContextFunctionTable =
 
    .setFillLinearGradient         = _setFillLinearGradient,
    .setStrokeLinearGradient       = _setStrokeLinearGradient,
+   .setFillLinearGradientStops    = _setFillLinearGradientStops,
+   .setStrokeLinearGradientStops  = _setStrokeLinearGradientStops,
    .setFillBoxGradient            = _setFillBoxGradient,
    .setStrokeBoxGradient          = _setStrokeBoxGradient,
    .setFillRadialGradient         = _setFillRadialGradient,
