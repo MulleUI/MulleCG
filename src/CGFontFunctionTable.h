@@ -73,6 +73,18 @@ typedef struct CGFontFunctionTable
    CGFontID    (*addFallbackFont)( void *vg, char *baseFont, char *fallbackFont);
    void        (*resetFallbackFontsId)( void *vg, NSInteger baseFont);
    void        (*resetFallbackFonts)( void *vg, char *baseFont);
+   //
+   // Install a color emoji font, creating it from filename if no font of that
+   // name exists yet, and make it the emoji fallback for all fonts. Backends
+   // without color emoji support leave this NULL.
+   //
+   int         (*setEmojiFont)( void *vg, char *name, char *filename);
+
+   //
+   // Same as setEmojiFont, but the font is loaded from a memory chunk.
+   // The data must stay valid for the lifetime of the context.
+   //
+   int         (*setEmojiFontMem)( void *vg, char *name, void *data, size_t length);
 
    // Text style
    CGFloat     (*fontSize)( void *vg, CGFloat size);

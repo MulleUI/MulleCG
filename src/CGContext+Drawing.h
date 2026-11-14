@@ -560,6 +560,52 @@ static inline void   CGContextResetFallbackFonts( CGLayoutContext *context, char
       CGContextFontFN(context)->resetFallbackFonts( CGContextFontVG(context), baseFont);
 }
 
+//
+// Install a color emoji font from filename and make it the emoji fallback for
+// all fonts. Returns non-zero on success. Backends without color emoji support
+// return 0. The font is registered under a reserved internal name, so calling
+// this more than once with different files has no further effect.
+//
+static inline int   CGContextSetColorEmojiFont( CGLayoutContext *context,
+                                                char *filename)
+{
+   int   (*setEmojiFont)( void *, char *, char *);
+
+   if( ! context || ! filename)
+      return( 0);
+
+   setEmojiFont = CGContextFontFN( context)->setEmojiFont;
+   if( ! setEmojiFont)
+      return( 0);
+
+   return( (*setEmojiFont)( CGContextFontVG( context), "color-emoji", filename));
+}
+
+// Install a color emoji font from memory and make it the emoji fallback for
+// all fonts. Returns non-zero on success. Backends without color emoji support
+// return 0. The data must stay valid for the lifetime of the context. The font
+// is registered under a reserved internal name, so calling this more than once
+// has no further effect.
+//
+static inline int   CGContextSetColorEmojiFontMem( CGLayoutContext *context,
+                                                   void *data,
+                                                   size_t length)
+{
+   int   (*setEmojiFontMem)( void *, char *, void *, size_t);
+
+   if( ! context || ! data || ! length)
+      return( 0);
+
+   setEmojiFontMem = CGContextFontFN( context)->setEmojiFontMem;
+   if( ! setEmojiFontMem)
+      return( 0);
+
+   return( (*setEmojiFontMem)( CGContextFontVG( context),
+                               "color-emoji",
+                               data,
+                               length));
+}
+
 static inline void   CGContextFontSize( CGLayoutContext *context, CGFloat size)
 {
    if( context)
