@@ -43,6 +43,7 @@
 #import "CGContext+DebugPrivate.h"
 #import "CGImage+DebugPrivate.h"
 #import "CGFramebuffer.h"
+#import "CGSharedGPUTextureRegistry.h"
 
 #include <errno.h>
 
@@ -56,7 +57,6 @@
    _gpuTexture = gpuTexture;
    return( self);
 }
-
 
 #ifdef DEBUG
 - (id) autorelease
@@ -83,6 +83,10 @@
 
 @implementation CGContext( CGImageGPUTexture)
 
+// Each image retains its own wrapper; the registry only indexes them so every
+// view of one GPU texture shares the same wrapper. A new image is always built,
+// it never adopts an existing CGImage object (which may differ in size/flags).
+//
 - (CGImage *) imageWithGPUTexture:(CGGPUTextureID) gpuTexture
                        bitmapSize:(CGPixelSize) bitmapSize
                      textureFlags:(NSUInteger) textureFlags
@@ -91,41 +95,20 @@
    CGImage              *image;
    CGSharedGPUTexture   *sharedGPUTexture;
 
-   if( ! gpuTexture)
+   if( ! gpuTexture || ! _sharedGPUTextureRegistry)
       return( nil);
 
-   image = mulle_map_get( &_gpuTextureMap, gpuTexture);
-   if( image)
-   {
-      if( [image textureFlags] == textureFlags
-           && CGPixelSizeEqualToPixelSize( [image bitmapSize], bitmapSize))
-      {
-         return( image);
-      }
+   sharedGPUTexture = [_sharedGPUTextureRegistry sharedGPUTextureForGPUTexture:gpuTexture];
+   if( ! sharedGPUTexture)
+      return( nil);
 
-      sharedGPUTexture = [image sharedGPUTexture];
-      if( ! sharedGPUTexture)
-         return( nil);
-
-      image = [[[CGImage alloc] initWithSharedGPUTexture:sharedGPUTexture
-                                              bitmapSize:bitmapSize
-                                            textureFlags:textureFlags
-                                          nameUTF8String:nameUTF8String
-                                                 context:self] autorelease];
-      return( image);
-   }
-
-   image = [[[CGImage alloc] initWithGPUTexture:gpuTexture
-                                     bitmapSize:bitmapSize
-                                   textureFlags:textureFlags
-                                 nameUTF8String:nameUTF8String
-                                        context:self] autorelease];
-
-   if( image)
-   {
-      CGContextLogVerbose( "remember %#@ for gpuTexture %p", image, gpuTexture);
-      mulle_map_insert( &_gpuTextureMap, gpuTexture, image);
-   }
+   image = [[[CGImage alloc] initWithSharedGPUTexture:sharedGPUTexture
+                                           bitmapSize:bitmapSize
+                                         textureFlags:textureFlags
+                                       nameUTF8String:nameUTF8String
+                                              context:self] autorelease];
+   // registry gave us +1, the image retained its own; drop ours
+   [sharedGPUTexture release];
    return( image);
 }
 
@@ -135,45 +118,14 @@
                            textureFlags:(NSUInteger) textureFlags
                          nameUTF8String:(char *) nameUTF8String
 {
-   CGImage          *image;
-   CGGPUTextureID   gpuTexture;
-
    if( ! sharedGPUTexture)
       return( nil);
 
-   gpuTexture = [sharedGPUTexture gpuTexture];
-   image      = mulle_map_get( &_gpuTextureMap, gpuTexture);
-   if( image)
-   {
-      CGContextLogVerbose( "reuse %#@ for gpuTexture %p", image, gpuTexture);
-
-      assert( ! sharedGPUTexture || [image sharedGPUTexture] == sharedGPUTexture);
-      return( [image textureFlags] == textureFlags ? image : nil);
-   }
-
-   image = [[[CGImage alloc] initWithSharedGPUTexture:sharedGPUTexture
+   return( [[[CGImage alloc] initWithSharedGPUTexture:sharedGPUTexture
                                            bitmapSize:size
                                          textureFlags:textureFlags
                                        nameUTF8String:nameUTF8String
-                                              context:self] autorelease];
-
-   if( image)
-   {
-      CGContextLogVerbose( "remember %#@ for gpuTexture %p", image, gpuTexture);
-      mulle_map_insert( &_gpuTextureMap, gpuTexture, image);
-   }
-   return( image);
-}
-
-
-- (void) removeFromSharedGPUTextureMap:(CGImage *) image
-{
-   CGGPUTextureID   gpuTexture;
-
-   gpuTexture = [[image sharedGPUTexture] gpuTexture];
-   CGContextLogVerbose( "forget %#@ for gpuTexture %p", image, gpuTexture);
-   // if key is NULL its no problem
-   mulle_map_remove( &_gpuTextureMap, gpuTexture);
+                                              context:self] autorelease]);
 }
 
 @end
@@ -241,11 +193,13 @@ static struct
 {
    CGGPUTextureID   gpuTexture;
 
-   if( ! textureID || ! bitmapSize.width || ! bitmapSize.height)
+   if( ! context || ! textureID || ! bitmapSize.width || ! bitmapSize.height)
    {
       [self release];
       return( nil);
    }
+
+   MulleObjCObjectSetDuplicatedUTF8String( self, &_nameUTF8String, nameUTF8String);
 
    _context        = context;
    _textureID      = textureID;
@@ -253,19 +207,21 @@ static struct
    _bitmapSize     = bitmapSize;
    _debuggingFlags = ClassStatic._debuggingFlags;
 
-   MulleObjCObjectSetDuplicatedUTF8String( self, &_nameUTF8String, nameUTF8String);
-
-   if( [_context shareID])
+   if( [_context sharedGPUTextureRegistry])
    {
       gpuTexture        = [_context gpuTextureForTextureID:textureID];
-      _sharedGPUTexture = [[CGSharedGPUTexture alloc] initWithGPUTexture:gpuTexture];
+      _sharedGPUTexture = [[_context sharedGPUTextureRegistry] sharedGPUTextureForGPUTexture:gpuTexture];
+      if( ! _sharedGPUTexture)
+      {
+         [self release];
+         return( nil);
+      }
    }
 
    CGImageLogVerbose( "");
 
    [_context assignResource:self
                      forKey:(MulleUIResourceStorageKey_t) self];
-
 
    return( self);
 }
@@ -279,7 +235,7 @@ static struct
 {
    NSUInteger   textureID;
 
-   if( ! gpuTexture || ! bitmapSize.width || ! bitmapSize.height)
+   if( ! context || ! gpuTexture || ! bitmapSize.width || ! bitmapSize.height)
    {
       [self release];
       return( nil);
@@ -288,22 +244,29 @@ static struct
    textureID       = [context textureIDWithGPUTexture:gpuTexture
                                            bitmapSize:bitmapSize
                                          textureFlags:textureFlags];
+
+   MulleObjCObjectSetDuplicatedUTF8String( self, &_nameUTF8String, nameUTF8String);
+
+   if( [context sharedGPUTextureRegistry])
+   {
+      _sharedGPUTexture = [[context sharedGPUTextureRegistry] sharedGPUTextureForGPUTexture:gpuTexture];
+      if( ! _sharedGPUTexture)
+      {
+         [self release];
+         return( nil);
+      }
+   }
+
    _context        = context;
    _textureID      = textureID;
    _textureFlags   = textureFlags;
    _bitmapSize     = bitmapSize;
    _debuggingFlags = ClassStatic._debuggingFlags;
 
-   MulleObjCObjectSetDuplicatedUTF8String( self, &_nameUTF8String, nameUTF8String);
-
-   if( [context shareID])
-      _sharedGPUTexture = [[CGSharedGPUTexture alloc] initWithGPUTexture:gpuTexture];
-
    CGImageLogVerbose( "");
 
    [_context assignResource:self
                      forKey:(MulleUIResourceStorageKey_t) self];
-
 
    return( self);
 }
@@ -315,28 +278,27 @@ static struct
                            nameUTF8String:(char *) nameUTF8String
                                   context:(CGContext *) context
 {
-   CGGPUTextureID   gpuTexture;
-   NSUInteger       textureID;
+   NSUInteger   textureID;
 
    if( ! sharedGPUTexture || ! bitmapSize.width || ! bitmapSize.height)
    {
       [self release];
       return( nil);
    }
-   assert( [context shareID]);
+   assert( [context sharedGPUTextureRegistry]);
 
-   gpuTexture = [sharedGPUTexture gpuTexture];
-   textureID  = [context textureIDWithGPUTexture:gpuTexture
+   textureID  = [context textureIDWithGPUTexture:[sharedGPUTexture gpuTexture]
                                       bitmapSize:bitmapSize
                                     textureFlags:textureFlags];
+
+   MulleObjCObjectSetDuplicatedUTF8String( self, &_nameUTF8String, nameUTF8String);
+
    _context          = context;
    _textureID        = textureID;
    _textureFlags     = textureFlags;
    _bitmapSize       = bitmapSize;
    _debuggingFlags   = ClassStatic._debuggingFlags;
    _sharedGPUTexture = [sharedGPUTexture retain];
-
-   MulleObjCObjectSetDuplicatedUTF8String( self, &_nameUTF8String, nameUTF8String);
 
    CGImageLogVerbose( "");
 
@@ -371,30 +333,26 @@ static struct
 {
    assert( context == _context);
 
-   if( [_sharedGPUTexture retainCount] > 1)
+   if( _sharedGPUTexture)
    {
-      //
-      // nvg should forget the texture. So it wont get "really" deleted
-      // as other context may still want to access it.
-      // We only patch a struct and don't hit OpenGL here so no need to use
-      // _CGContextGetNVGContext( _context);
-      //
-      [_context forgetTextureID:_textureID];
+      // The registry checks under its lock, whether we are the last owner of
+      // the GPU texture. If so, the texture is really deleted, else nvg just
+      // forgets it, so other contexts can still use it.
+      if( [[context sharedGPUTextureRegistry] releaseSharedGPUTexture:_sharedGPUTexture])
+      {
+         if( _textureID)
+            [_context deleteTextureID:_textureID];
+      }
+      else
+         [_context forgetTextureID:_textureID];
+      _sharedGPUTexture = nil;
    }
    else
    {
       if( _textureID)
-      {
-         // the gpuTexture may have been nil-ed out by finalize
-         // assert( [self state] & UIGraphicsContextActive);
-         // the context NEED NOT be active! (check deleteTextureID: code)
          [_context deleteTextureID:_textureID];
-         _textureID = 0;
-      }
    }
-
-   [_sharedGPUTexture release];  // sic!
-   _sharedGPUTexture = nil;
+   _textureID = 0;
 
    CGImageLogVerbose( "%#@", context);
 
@@ -410,8 +368,6 @@ static struct
 {
    CGImageLogVerbose( "finalizing");
 
-   [_context removeFromSharedGPUTextureMap:self];
-
    // this will call didRemoveFromContext: eventually
    [_context removeResourceForKey:(MulleUIResourceStorageKey_t) self];
 
@@ -425,6 +381,7 @@ static struct
 
 - (void) dealloc
 {
+   assert( ! _sharedGPUTexture);
    MulleObjCInstanceDeallocateMemory( self, _nameUTF8String);
 
    [super dealloc];
@@ -528,6 +485,42 @@ static struct
     image = [image autorelease];
     return( image );
 }
+
+
+// Creates a plain CGImage view of the source's GPU texture in the given
+// context. The shared ownership wrapper is taken from the source internally, so
+// it never has to be public. Always a plain CGImage, never the source subclass.
+//
+// Without a wrapper the texture is context-local: it can only be re-viewed in
+// its own context (which is the source itself), never exported to another one.
+//
++ (instancetype) imageWithImage:(CGImage *) source
+                 nameUTF8String:(char *) nameUTF8String
+                        context:(CGContext *) context
+{
+   if( ! source || ! context)
+   {
+      errno = EINVAL;
+      return( nil);
+   }
+
+   if( ! source->_sharedGPUTexture)
+   {
+      if( source->_context != context)
+      {
+         errno = EINVAL;
+         return( nil);
+      }
+      return( source);
+   }
+
+   return( [[[CGImage alloc] initWithSharedGPUTexture:source->_sharedGPUTexture
+                                           bitmapSize:[source bitmapSize]
+                                         textureFlags:[source textureFlags]
+                                       nameUTF8String:nameUTF8String
+                                              context:context] autorelease]);
+}
+
 
 
 + (instancetype) imageWithContentsOfFileUTF8String:(char *) filename
@@ -860,9 +853,30 @@ static struct
    Class     cls;
    CGImage   *image;
 
+   if( ! context || ! _context || ! _textureID || ! _sharedGPUTexture)
+   {
+      errno = EINVAL;
+      return( nil);
+   }
+   if( context != _context &&
+       (! [_context shareID] || [_context shareID] != [context shareID]))
+   {
+      errno = EINVAL;
+      return( nil);
+   }
+   // A token cannot be reinterpreted as multisample or vice versa.
+   if( (textureFlags & CGImageFlagMSAA) != (_textureFlags & CGImageFlagMSAA))
+   {
+      errno = EINVAL;
+      return( nil);
+   }
+   if( context == _context && textureFlags == _textureFlags &&
+       ! [self isKindOfClass:[CGFramebuffer class]])
+      return( self);
+
    cls   = MulleObjCObjectGetClass( self);
    image = [cls alloc];
-   image = [image initWithSharedGPUTexture:[self sharedGPUTexture]
+   image = [image initWithSharedGPUTexture:_sharedGPUTexture
                                 bitmapSize:[self bitmapSize]
                               textureFlags:textureFlags
                                       nameUTF8String:NULL

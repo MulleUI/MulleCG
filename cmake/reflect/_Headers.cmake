@@ -99,6 +99,7 @@ src/CGPaint+Drawing.h
 src/CGPaint+UIGraphicsDrawing.h
 src/CGPaintable.h
 src/CGPaint.h
+src/CGSharedGPUTextureRegistry.h
 src/CGSystemFont.h
 src/CGTypes.h
 src/MulleCG.h

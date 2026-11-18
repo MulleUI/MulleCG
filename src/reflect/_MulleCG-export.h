@@ -46,6 +46,7 @@
 #import "CGPaint+DrawingConveniences.h"
 #import "CGPaint+UIGraphicsDrawing.h"
 #import "CGPaintable.h"
+#import "CGSharedGPUTextureRegistry.h"
 #import "CGSystemFont.h"
 #import "CGTypes.h"
 #import "MulleObjCDeps+MulleCG.h"

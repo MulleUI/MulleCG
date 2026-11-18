@@ -90,3 +90,14 @@ typedef void    CGGPUFramebuffer;
 - (CGPixelSize) bitmapSizeForTextureID:(CGTextureID) textureID;
 
 @end
+
+
+@class CGSharedGPUTextureRegistry;
+
+// The registry is shared by all contexts with the same shareID and indexes GPU
+// texture wrappers. A shareID 0 context has its own private registry.
+@interface CGContext( SharedGPUTexture)
+
+- (CGSharedGPUTextureRegistry *) sharedGPUTextureRegistry;
+
+@end

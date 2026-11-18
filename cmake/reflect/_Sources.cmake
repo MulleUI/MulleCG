@@ -41,6 +41,7 @@ src/CGPaint+DrawingConveniences.m
 src/CGPaint+UIGraphicsDrawing.m
 src/CGPaintable.m
 src/CGPaint.m
+src/CGSharedGPUTextureRegistry.m
 src/CGSystemFont+Android.m
 src/CGSystemFont+CoreText.m
 src/CGSystemFont+DirectWrite.m

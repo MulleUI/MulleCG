@@ -91,10 +91,13 @@ static inline char  *CGTextureUTF8String( NSUInteger textureFlags)
 
 
 //
-// Container for the OpenGL textureID, it's used for sharing textures across
-// multiple contexts and threads.
+// The ownership wrapper of one GPU texture, shared by every CGImage viewing it.
+// It is created and indexed by the CGContext's CGSharedGPUTextureRegistry.
+// Retaining the wrapper is the ownership, so there is no separate owner count.
 //
 @interface CGSharedGPUTexture : NSObject < MulleObjCThreadSafe >
+{
+}
 
 @property( readonly, assign) CGGPUTextureID  gpuTexture;
 
@@ -130,6 +133,11 @@ static inline char  *CGTextureUTF8String( NSUInteger textureFlags)
 // data can be shared w/o a problem. The default is 0:
 //
 @interface CGImage : CGPaint <CGBitmapDrawable, CGContextResource, MulleUINamedObject>
+{
+   // Internal ownership wrapper. Kept as a plain ivar on purpose: a retained
+   // @property getter manufactured owners and caused the texture leak.
+   CGSharedGPUTexture   *_sharedGPUTexture;
+}
 
 // usually don't use textureID, use nvgImageWithContext:textureFlags:
 @property( readonly, assign) CGTextureID          textureID;
@@ -144,8 +152,6 @@ static inline char  *CGTextureUTF8String( NSUInteger textureFlags)
 //
 @property( readonly, assign) CGPixelSize          bitmapSize;
 
-// this will be nil, if the context has no shareID
-@property( readonly, retain) CGSharedGPUTexture   *sharedGPUTexture;
 @property( readonly, assign) NSUInteger           debuggingFlags   MULLE_OBJC_THREADSAFE_PROPERTY;
 
 // this is only truely threadsafe if you set it just after init
@@ -169,6 +175,15 @@ static inline char  *CGTextureUTF8String( NSUInteger textureFlags)
                                 bitmapSize:(CGPixelSize) size
                               textureFlags:(NSUInteger) textureFlags
                                     context:(CGContext *) context;
+
+// Creates a plain CGImage view of another image's (e.g. a CGFramebuffer's) GPU
+// texture in the given context. The shared ownership wrapper is taken from the
+// source internally, so it is never exposed. The result is always a plain
+// CGImage, never the source's subclass.
++ (instancetype) imageWithImage:(CGImage *) source
+                 nameUTF8String:(char *) nameUTF8String
+                        context:(CGContext *) context;
+
 
 // Convenience constructors for file-based initialization
 + (instancetype) imageWithContentsOfFileUTF8String:(char *) filename
@@ -199,8 +214,7 @@ static inline char  *CGTextureUTF8String( NSUInteger textureFlags)
                     nameUTF8String:(char *) nameUTF8String
                            context:(CGContext *) context;
 
-// use this for contexts with no sharing enabled. If sharing is enabled
-// you can access a -sharedGPUTexture if sharing is enabled by the context
+// use this for contexts with no sharing enabled
 - (instancetype) initWithGPUTexture:(CGGPUTextureID) gpuTexture
                          bitmapSize:(CGPixelSize) size
                        textureFlags:(NSUInteger) textureFlags
@@ -272,6 +286,7 @@ static inline char  *CGTextureUTF8String( NSUInteger textureFlags)
 
 - (instancetype) shareWithContext:(CGContext *) context
                      textureFlags:(NSUInteger) textureFlags  MULLE_OBJC_THREADSAFE_METHOD;
+
 
 
 @end

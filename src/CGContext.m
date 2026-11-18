@@ -44,6 +44,7 @@
 #import "CGImage.h"
 #import "CGImage+DebugPrivate.h"
 #import "CGFramebuffer.h"
+#import "CGSharedGPUTextureRegistry.h"
 
 #include <stdio.h>
 #include <fcntl.h>
@@ -105,7 +106,6 @@
 
 static struct
 {
-   struct mulle_container_keyvaluecallback   _gpuTextureMapCallback;
    struct mulle_container_keyvaluecallback   _shaderMapCallback;
    NSUInteger                                _contextID; // unsafe but just for debugging
    NSUInteger                                _debuggingFlags;
@@ -117,9 +117,6 @@ static struct
    // don't rerun for subclass
    if( MulleObjCClassGetID( self) != @selector( CGContext))
       return;
-
-   ClassStatic._gpuTextureMapCallback.keycallback   = mulle_container_keycallback_nonowned_pointer;
-   ClassStatic._gpuTextureMapCallback.valuecallback = mulle_container_valuecallback_nonowned_pointer;
 
    ClassStatic._shaderMapCallback.keycallback       = mulle_container_keycallback_copied_cstring;
    ClassStatic._shaderMapCallback.valuecallback     = mulle_container_valuecallback_intptr;
@@ -217,11 +214,18 @@ static struct
       mulle_thread_mutex_init( &_deletedGPUFramebuffersLock);
       _mulle__pointerarray_init( &_deletedGPUFramebuffers, 0, allocator);
       _mulle__pointerarray_init( &_deletedFramebuffers, 0, allocator);
-      // this is merely there to provide a mapping, it doesn't own the CGImage
-      _mulle_map_init( &_gpuTextureMap, 0, &ClassStatic._gpuTextureMapCallback, allocator);
 
       // this is a way to rendezvous to exisiting shaders by name
       _mulle_map_init( &_shaderMap, 0, &ClassStatic._shaderMapCallback, allocator);
+
+      // Shared texture ownership is indexed by shareID, so all contexts of a
+      // sharing group see the same GPU texture wrappers. A shareID 0 context
+      // gets its own private registry, so images still track one owner per
+      // GPU texture locally.
+      if( _shareID)
+         _sharedGPUTextureRegistry = [[CGSharedGPUTextureRegistry registryForShareID:_shareID] retain];
+      else
+         _sharedGPUTextureRegistry = [[CGSharedGPUTextureRegistry alloc] init];
    }
 
    return( self);
@@ -279,8 +283,6 @@ static struct
    assert( ! _mulle_atomic_pointer_read( &_drawnRenderedFramebuffer));
    assert( ! _mulle_atomic_pointer_read( &_scratchRenderedFramebuffer));
 
-   // images in _gpuTextureMap aren't retained just blow map away
-   mulle_map_done( &_gpuTextureMap);
    mulle_map_done( &_shaderMap);
 
    allocator = MulleObjCInstanceGetAllocator( self);
@@ -289,6 +291,10 @@ static struct
    mulle_thread_mutex_done( &_deletedGPUFramebuffersLock);
    _mulle__pointerarray_done( &_deletedTextureIDs, allocator);
    mulle_thread_mutex_done( &_deletedFramebuffersLock);
+
+   // release the registry last: images finalized above may still consult it
+   [_sharedGPUTextureRegistry release];
+   _sharedGPUTextureRegistry = nil;
 
    [super dealloc];
 }
@@ -430,6 +436,12 @@ static struct
 - (FILE *) setTraceFile:(FILE *) file
 {
    return( NULL);  // overridden by nanovg backend
+}
+
+
+- (CGSharedGPUTextureRegistry *) sharedGPUTextureRegistry
+{
+   return( _sharedGPUTextureRegistry);
 }
 
 

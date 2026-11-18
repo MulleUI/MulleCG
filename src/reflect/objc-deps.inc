@@ -41,6 +41,7 @@
       { @selector( CGRadialGradient), @selector( CGPaintable) },      // 74b8ddc9;CGRadialGradient;faf2d5d6;CGPaintable
       { @selector( CGRadialGradient), MULLE_OBJC_NO_CATEGORYID },      // 74b8ddc9;CGRadialGradient;;
       { @selector( CGSharedGPUTexture), MULLE_OBJC_NO_CATEGORYID },      // e7d245f1;CGSharedGPUTexture;;
+      { @selector( CGSharedGPUTextureRegistry), MULLE_OBJC_NO_CATEGORYID },      // 4ecf1388;CGSharedGPUTextureRegistry;;
       { @selector( CGTwoColorGradient), MULLE_OBJC_NO_CATEGORYID },      // f0f08c2d;CGTwoColorGradient;;
       { @selector( NSObject), @selector( CGContext) },      // b3a66256;NSObject;80b7b568;CGContext
       { @selector( NSObject), @selector( CGGradient) },      // b3a66256;NSObject;37670335;CGGradient
@@ -48,4 +49,5 @@
       { @selector( UIColor), MULLE_OBJC_NO_CATEGORYID },      // 43644baa;UIColor;;
       { @selector( _CGMonoColor), @selector( Drawing) },      // da7e8e68;_CGMonoColor;53946657;Drawing
       { @selector( _CGMonoColor), MULLE_OBJC_NO_CATEGORYID },      // da7e8e68;_CGMonoColor;;
+      { @selector( _CGMultiColorGradient), @selector( CGPaintable) },      // e3593c87;_CGMultiColorGradient;faf2d5d6;CGPaintable
       { @selector( _CGMultiColorGradient), MULLE_OBJC_NO_CATEGORYID },      // e3593c87;_CGMultiColorGradient;;

@@ -69,6 +69,7 @@ src/main-html5-arc.m
 src/main-html5-arcto.m
 src/main-huge-font.m
 src/main-line-context.m
+src/main-msaa-offscreen-leak.m
 src/main-msaa-test.m
 src/main-outline-glyph.m
 src/main-paint-image.m
@@ -109,6 +110,7 @@ src/main-text-multiline.m
 src/main-text-origin.m
 src/main-text-simple.m
 src/main-texture.m
+src/main-texture-owners.m
 src/main-window-config.m
 src/parse_uniform.c
 )

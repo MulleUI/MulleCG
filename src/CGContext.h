@@ -43,6 +43,7 @@
 @class CGFramebuffer;
 @class CGContext;
 @class CGImage;
+@class CGSharedGPUTextureRegistry;
 
 
 @interface NSObject( CGLayer_Forward)
@@ -213,8 +214,8 @@ static inline int
    struct CGContextFramebuffer      _currentFramebuffer;
    CGPixelRect                      _viewport;  // { 0,0,-1,-1 } = auto (full framebuffer)
 
-   struct mulle_map                 _gpuTextureMap;
    struct mulle_map                 _shaderMap;
+   CGSharedGPUTextureRegistry       *_sharedGPUTextureRegistry; // retained, owned
    struct mulle__pointerarray       _deletedTextureIDs;
    struct mulle__pointerarray       _deletedGPUFramebuffers;
    mulle_thread_mutex_t             _deletedGPUFramebuffersLock; // used for above pointer array
