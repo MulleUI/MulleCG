@@ -220,12 +220,10 @@ static struct
 
       // Shared texture ownership is indexed by shareID, so all contexts of a
       // sharing group see the same GPU texture wrappers. A shareID 0 context
-      // gets its own private registry, so images still track one owner per
-      // GPU texture locally.
+      // does not share, so it has no registry and its images carry no wrapper;
+      // they simply own their context-local texture directly.
       if( _shareID)
          _sharedGPUTextureRegistry = [[CGSharedGPUTextureRegistry registryForShareID:_shareID] retain];
-      else
-         _sharedGPUTextureRegistry = [[CGSharedGPUTextureRegistry alloc] init];
    }
 
    return( self);

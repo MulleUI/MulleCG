@@ -95,8 +95,18 @@
    CGImage              *image;
    CGSharedGPUTexture   *sharedGPUTexture;
 
-   if( ! gpuTexture || ! _sharedGPUTextureRegistry)
+   if( ! gpuTexture)
       return( nil);
+
+   if( ! _sharedGPUTextureRegistry)
+   {
+      // no sharing: build a context-local image, it owns its texture directly
+      return( [[[CGImage alloc] initWithGPUTexture:gpuTexture
+                                        bitmapSize:bitmapSize
+                                      textureFlags:textureFlags
+                                    nameUTF8String:nameUTF8String
+                                           context:self] autorelease]);
+   }
 
    sharedGPUTexture = [_sharedGPUTextureRegistry sharedGPUTextureForGPUTexture:gpuTexture];
    if( ! sharedGPUTexture)
@@ -850,10 +860,11 @@ static struct
 - (instancetype) shareWithContext:(CGContext *) context
                      textureFlags:(NSUInteger) textureFlags
 {
-   Class     cls;
-   CGImage   *image;
+   Class            cls;
+   CGGPUTextureID   gpuTexture;
+   CGImage         *image;
 
-   if( ! context || ! _context || ! _textureID || ! _sharedGPUTexture)
+   if( ! context || ! _context || ! _textureID)
    {
       errno = EINVAL;
       return( nil);
@@ -876,11 +887,27 @@ static struct
 
    cls   = MulleObjCObjectGetClass( self);
    image = [cls alloc];
-   image = [image initWithSharedGPUTexture:_sharedGPUTexture
-                                bitmapSize:[self bitmapSize]
-                              textureFlags:textureFlags
-                                      nameUTF8String:NULL
-                                   context:context];
+
+   if( _sharedGPUTexture)
+   {
+      image = [image initWithSharedGPUTexture:_sharedGPUTexture
+                                   bitmapSize:[self bitmapSize]
+                                 textureFlags:textureFlags
+                                 nameUTF8String:NULL
+                                        context:context];
+   }
+   else
+   {
+      // no wrapper: only a same-context view is possible, and it is a fresh
+      // context-local image over the same GPU texture
+      assert( context == _context);
+      gpuTexture = [_context gpuTextureForTextureID:_textureID];
+      image      = [image initWithGPUTexture:gpuTexture
+                                  bitmapSize:[self bitmapSize]
+                                textureFlags:textureFlags
+                              nameUTF8String:NULL
+                                     context:context];
+   }
    image = [image autorelease];
    return( image);
 }
