@@ -1,4 +1,4 @@
-<!-- keywords: mulle-cg-paint, paint, color, gradient, CGPaint, CGGradient, CGBlendedPaint, CGImagePaint, animation, interpolation -->
+<!-- keywords: mulle-cg-paint, paint, color, gradient, CGPaint, CGGradient, CGBlendedPaint, CGImagePaint, CGContextFillCircleWithGradientColors, animation, interpolation -->
 # mulle-cg-paint
 
 Use this topic when working with colors, gradients, blended paints, or paint-based animation.
@@ -90,6 +90,18 @@ Paints are applied via **C functions** (not ObjC methods on CGContext). Any obje
 | `CGContextFillRadialGradient(ctx, circle, color, innerRadius, innerColor)` | Radial gradient fill |
 
 Header: `src/CGPaint+DrawingConveniences.h` (paintable), `src/CGPaint+Drawing.h` (direct gradients).
+
+`CGContextFillCircleWithGradientColors` takes the colors **outer first, inner
+second** — the signature is `(context, circle, outerColor, innerColor)`. It is
+the radial counterpart to `CGContextFillGradientColors` and does not take a
+rotation.
+
+```c
+CGContextFillCircleWithGradientColors( context, circle,
+                                       CGColorMakeWhite(),      // outerColor
+                                       CGColorMakeTransparent()); // innerColor
+```
+
 
 ### Complete example
 

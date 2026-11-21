@@ -25,7 +25,7 @@ mulle-sde code search endRender
 ## Local references
 
 - `README.md` — pixel-perfect drawing rules
-- `asset/dox/TOC.md` — full API reference
+- `asset/dox/api/toc/index.md` — full API reference
 - `src/CGContext.h` — render lifecycle
 - `src/CGContext+Render.h` — render future/offscreen
 - `src/CGContext+Drawing.h` — path, shape, font function tables
@@ -83,6 +83,24 @@ Rules:
 - Backend access asserts current-thread ownership.
 - If you mix raw OpenGL with MulleCG drawing, use `suspendRender`/`resumeRender`.
 - `beginRender:` resets the save/restore stack.
+
+### Save and restore
+
+`CGContextSave` / `CGContextRestore` push and pop **two** state stacks: the
+drawing state (fill/stroke paint, transform, scissor, alpha) and the font/text
+state (font face, size, alignment, color). They must be balanced. The font-only
+context has its own `CGLayoutContextSave` / `CGLayoutContextRestore`, which
+touch only the font stack.
+
+```c
+CGContextSave( context);
+CGContextTranslate( context, offset);
+CGContextFillRectWithColor( context, rect, color);
+CGContextRestore( context);     // transform and paint are back
+```
+
+Because `beginRender:` resets the stack, never save before `beginRender:` and
+restore after `endRender:`.
 
 ## Drawing shapes
 

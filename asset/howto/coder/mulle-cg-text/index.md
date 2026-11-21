@@ -52,6 +52,12 @@ Alignment flags (combine with `|`):
 - Horizontal: `CGTextAlignLeft`, `CGTextAlignCenter`, `CGTextAlignRight`
 - Vertical: `CGTextAlignTop`, `CGTextAlignMiddle`, `CGTextAlignBottom`, `CGTextAlignBaseline`
 
+The default vertical alignment is `CGTextAlignBaseline`. That means the `y`
+argument of `CGContextText`/`CGContextFormat`/`CGContextDrawText` is the
+**baseline**, not the top of the text box. When centering vertically, set
+`CGTextAlignMiddle` (or compute the box with `visualTextMetrics`) rather than
+subtracting half the font size.
+
 ### Metrics
 
 | Function | What it does |

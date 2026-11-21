@@ -1,4 +1,4 @@
-<!-- keywords: mulle-cg-drawing, patterns, pixel-perfect, stroke, fill, border, CGRectGetStrokeRect, CGRectGetFillRect -->
+<!-- keywords: mulle-cg-drawing, patterns, pixel-perfect, stroke, fill, border, CGRectMakeStrokeRect, CGRectMakeFillRect, polygon -->
 # Patterns
 
 ## Pixel-perfect bordered rectangle
@@ -10,10 +10,10 @@ CGRect   strokeRect;
 CGRect   fillRect;
 
 // Compute stroke rect (border inside the given rect)
-strokeRect = CGRectGetStrokeRect( rect, strokeWidth, CGInside);
+strokeRect = CGRectMakeStrokeRect( rect, strokeWidth, CGInside);
 
 // Compute fill rect (area inside the border)
-fillRect = CGRectGetFillRect( strokeRect, strokeWidth, CGInside);
+fillRect = CGRectMakeFillRect( strokeRect, strokeWidth, CGInside);
 
 // Draw
 CGContextFillRectWithColor( context, fillRect, backgroundColor);
@@ -23,7 +23,7 @@ CGContextStrokeInsideOfRectWithColor( context, strokeRect, strokeWidth, borderCo
 Relations:
 - `CGInside` — border drawn inside the rect
 - `CGOutside` — border drawn outside the rect
-- `CGCover` — half inside, half outside (nop on stroke rect)
+- `CGOverlap` — half inside, half outside (nop on stroke rect)
 
 ## Fill three pixels horizontally
 
@@ -50,6 +50,26 @@ CGContextStrokeLineWithColor( context,
 ```objc
 CGContextFillRoundedRectWithColor( context, rect, 8.0, color);
 ```
+
+## Polygon (arbitrary path)
+
+There is no dedicated polygon call. Build the path with the path functions,
+then fill or stroke it. The final `CGContextClosePath` is what joins the last
+vertex back to the first.
+
+```objc
+CGContextBeginPath( context);
+CGContextMoveTo( context, CGPointMake( 100.0, 20.0));
+CGContextLineTo( context, CGPointMake( 160.0, 80.0));
+CGContextLineTo( context, CGPointMake( 40.0, 80.0));
+CGContextClosePath( context);
+
+CGContextFillColor( context, color);   // or CGContextStrokeWidth + CGContextStroke
+CGContextFill( context);
+```
+
+To gradient-fill the polygon, use `CGContextSetFillLinearGradient` (or another
+`CGContextSetFill*Gradient`) before `CGContextFill` — see `mulle-cg-paint`.
 
 ## Prefer fill over stroke
 

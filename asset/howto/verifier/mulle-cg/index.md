@@ -17,7 +17,7 @@ mulle-sde code search setTraceFile
 ## Local references
 
 - `README.md`
-- `asset/dox/TOC.md`
+- `asset/dox/api/toc/index.md`
 - `src/CGContext.h`
 - `src/CGContextBase.h`
 - `src/CGLayoutContext.h`
