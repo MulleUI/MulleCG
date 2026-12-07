@@ -70,6 +70,17 @@
    if( ! CGPixelSizeEqualToPixelSize( oldSize, size) ||
        oldTextureFlags != textureFlags)
    {
+      //
+      // The repossessed framebuffer was re-registered as a resource by
+      // -repossessRenderedFramebuffer: and its ownership token lives only in
+      // this thread's autorelease pool. Dropping it here would leave a
+      // resource without an owner, so a foreign thread releasing its last
+      // reference would finalize it and abort in -removeResourceForKey:.
+      // Hand it back to the scratch pool before allocating a replacement.
+      //
+      if( framebuffer)
+         [self recycleRenderedFramebuffer:framebuffer];
+
       framebuffer = [CGFramebuffer framebufferWithBitmapSize:size
                                                 textureFlags:textureFlags
                                               nameUTF8String:nameUTF8String

@@ -327,12 +327,10 @@ static struct
    assert( _context);  // should already be set
    if( _context != context)
    {
-      mulle_fprintf( stderr, "A %s can only belong to one context (%@) Once. "
-                             "Use -sharedGPUTexture and create an image "
-                             "with it in another context (%@).\n",
-                             MulleObjCObjectGetClassNameUTF8String( self),
-                             _context, context);
-      abort();
+      MulleObjCThrowInternalInconsistencyExceptionUTF8String(
+         "a %s can only belong to one context once, "
+         "use -sharedGPUTexture to share it",
+         MulleObjCObjectGetClassNameUTF8String( self));
    }
 
    // _context = context;

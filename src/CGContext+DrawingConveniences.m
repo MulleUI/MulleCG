@@ -290,6 +290,7 @@ static CGTextBoundsInfo   _computeTextRect( CGContext *context,
    CGFloat            maxFactor;
    CGFloat            vfactor;
    CGRect             coverage;
+   CGRect             placement;
    CGRect             vbounds;
    CGTextBoundsInfo   result;
    CGTextMetrics      metrics;
@@ -406,7 +407,11 @@ static CGTextBoundsInfo   _computeTextRect( CGContext *context,
          }
       }
 
-      result    = CGTextBoundsInfoMake( coverage, fontSize);
+      // The bounds are the text box placed inside rect according to
+      // contentMode. Callers draw at bounds.origin, so placement must be
+      // part of the result (it used to be, before the backend split).
+      placement = CGSizePlaceInRect( coverage.size, rect, contentMode);
+      result    = CGTextBoundsInfoMake( placement, fontSize);
    }
    while( 0);
    CGContextRestore( context);
@@ -422,6 +427,7 @@ void   CGContextTextInRect( CGContext *context,
                             CGContentMode contentMode,
                             CGTextOptions options)
 {
+   CGRect             coverage;
    CGPoint            origin;
    CGTextBoundsInfo   info;
    CGTextMetrics      metrics;
@@ -438,13 +444,21 @@ void   CGContextTextInRect( CGContext *context,
 
    CGContextSave( context);
    {
-      origin    = CGSizePlaceInRect( info.bounds.size, rect, contentMode).origin;
-      origin.x -= info.bounds.origin.x;
-      origin.y -= info.bounds.origin.y;
-
       CGContextCombinedTextAlignment( context, CGTextAlignLeft | CGTextAlignTop);
       if( ! isnan( info.size))
          CGContextFontSize( context, info.size);
+
+      // info.bounds is already placed inside rect. The glyph ink is offset
+      // from the pen origin by the visual coverage origin, so shift the pen
+      // back to make the ink land exactly in the computed bounds.
+      if( options & CGTextOptionAlignVisually)
+         coverage = CGContextTextVisualBounds( context, CGPointZero, s, length);
+      else
+         coverage = CGContextTextBoundsInfo( context, CGPointZero, s, length).bounds;
+
+      origin    = info.bounds.origin;
+      origin.x -= coverage.origin.x;
+      origin.y -= coverage.origin.y;
 
       if( options & CGTextOptionAlignBaseline)
       {

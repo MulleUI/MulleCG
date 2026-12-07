@@ -216,7 +216,7 @@
    if( i == n - 1)
       return( 1.0);
    if( i >= n)
-      abort();
+      MulleObjCThrowInvalidIndexException( i);
    return( _mulle__floatarray_get( &_locations, i - 1));
 }
 
@@ -224,7 +224,7 @@
 - (CGColor) colorAtIndex:(NSUInteger) i
 {
    if( i >= _mulle__structarray_get_count( &_colors))
-      abort();
+      MulleObjCThrowInvalidIndexException( i);
    return( *(CGColor *) _mulle__structarray_get( &_colors, i));
 }
 

@@ -110,10 +110,8 @@ static struct
 
    sources = [self registeredShaderSourcesForNameUTF8String:name];
    if( ! sources)
-   {
-      fprintf( stderr, "need a shader \"%s\" to be registered ahead of use\n", name);
-      abort();
-   }
+      MulleObjCThrowInternalInconsistencyExceptionUTF8String(
+         "need a shader \"%s\" to be registered ahead of use", name);
    return( [self compileShaderWithShaderSources:sources]);
 }
 
@@ -171,7 +169,8 @@ static struct
          break;
    }
    if( ! name)
-      abort();
+      MulleObjCThrowInternalInconsistencyExceptionUTF8String(
+         "no shader found for ID %lu", (unsigned long) shaderID);
 
    [self deleteShaderWithNameUTF8String:name];
 }

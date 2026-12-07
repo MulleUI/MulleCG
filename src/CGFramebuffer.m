@@ -100,8 +100,7 @@
    MULLE_C_UNUSED( textureFlags);
    MULLE_C_UNUSED( nameUTF8String);
    MULLE_C_UNUSED( context);
-   abort();
-   return( nil);
+   MULLE_OBJC_METHOD_REQUIRES_OVERRIDE( "to create a framebuffer backend");
 }
 
 
@@ -114,8 +113,7 @@
    MULLE_C_UNUSED( textureFlags);
    MULLE_C_UNUSED( nameUTF8String);
    MULLE_C_UNUSED( context);
-   abort();
-   return( nil);
+   MULLE_OBJC_METHOD_REQUIRES_OVERRIDE( "to create a framebuffer backend");
 }
 
 
@@ -130,8 +128,7 @@
    MULLE_C_UNUSED( textureFlags);
    MULLE_C_UNUSED( nameUTF8String);
    MULLE_C_UNUSED( context);
-   abort();
-   return( nil);
+   MULLE_OBJC_METHOD_REQUIRES_OVERRIDE( "to create a framebuffer backend");
 }
 
 
