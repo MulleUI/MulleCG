@@ -57,6 +57,8 @@ CGContext manages **GPU resources** (textures, fonts, shaders, framebuffers) wit
 
 **Scissor:** `scissor(vg, rect)`, `intersectScissor(vg, rect)`, `resetScissor(vg)`
 
+**Path clipping:** `clip(vg)`, `resetClip(vg)` — optional, may be NULL
+
 **Render style:** `shapeAntiAlias(vg, enable)`, `bezierTessellation(vg, mode)`, `strokeColor(vg, color)`, `fillColor(vg, color)`, `miterLimit(vg, limit)`, `strokeWidth(vg, size)`, `lineCap(vg, cap)`, `lineJoin(vg, join)`, `globalAlpha(vg, alpha)`
 
 **Path operations:** `beginPath(vg)`, `moveTo(vg, point)`, `lineTo(vg, point)`, `bezierTo(vg, control1, control2, point)`, `quadTo(vg, control, point)`, `arcTo(vg, tangent1, tangent2, radius)`, `closePath(vg)`, `pathWinding(vg, style)`
@@ -64,6 +66,8 @@ CGContext manages **GPU resources** (textures, fonts, shaders, framebuffers) wit
 **Shape operations:** `rect(vg, rect)`, `roundedRect(vg, rect, r)`, `roundedRectVarying(vg, rect, insets)`, `ellipse(vg, center, rx, ry)`, `arc(vg, circle, angle, rotation)`, `arcRadians(vg, circle, radians1, radians2, dir)`, `fill(vg)`, `stroke(vg)`, `addCGPath(vg, path)`, `copyPath(vg, src_vg)`, `precompilePath(vg)`
 
 **Paint style:** `setFillLinearGradient(vg, start, end, startColor, endColor)`, `setStrokeLinearGradient(...)`, `setFillBoxGradient(vg, rect, cornerRadius, color, feather, featherColor)`, `setStrokeBoxGradient(...)`, `setFillRadialGradient(vg, circle, outerColor, innerRadius, innerColor)`, `setStrokeRadialGradient(...)`, `setFillImagePattern(vg, textureID, rect, rotation, alpha)`, `setStrokeImagePattern(...)`
+
+**Multi-stop gradients:** `setFillLinearGradientStops(vg, start, end, colors, locations, count)`, `setStrokeLinearGradientStops(vg, start, end, colors, locations, count)` — `count >= 2`, locations sorted ascending 0.0 … 1.0
 
 **Debug:** `trace(vg, fp)`, `traceComment(vg, comment)`
 
@@ -74,6 +78,8 @@ CGContext manages **GPU resources** (textures, fonts, shaders, framebuffers) wit
 **State:** `save(vg)`, `restore(vg)`, `reset(vg)`
 
 **Font management:** `createFont(vg, name, filename)`, `createFontMem(vg, name, data, length, freeData)`, `createFontAtIndex(vg, name, filename, faceIndex)`, `createFontMemAtIndex(vg, name, data, length, freeData, faceIndex)`, `findFont(vg, name)`, `addFallbackFontId(vg, baseFont, fallbackFont)`, `addFallbackFont(vg, baseFont, fallbackFont)`, `resetFallbackFontsId(vg, baseFont)`, `resetFallbackFonts(vg, baseFont)`
+
+**Color emoji:** `setEmojiFont(vg, name, filename)`, `setEmojiFontMem(vg, name, data, length)` — optional; NULL in backends without color emoji support
 
 The `createFontAtIndex`/`createFontMemAtIndex` entries select a face within a `.ttc`/`.otc` collection. A backend that leaves them NULL is served by the plain `createFont`/`createFontMem` entries, which load the first face only.
 
@@ -158,6 +164,8 @@ CGAffineTransform CGContextCurrentTransform(CGContext *context)
 void CGContextScissor(CGContext *context, CGRect rect)
 void CGContextIntersectScissor(CGContext *context, CGRect rect)
 void CGContextResetScissor(CGContext *context)
+void CGContextClip(CGContext *context)              // clip subsequent drawing to the current path
+void CGContextResetClip(CGContext *context)         // remove the path clip
 ```
 
 #### Image/Texture Operations
@@ -213,6 +221,8 @@ void CGContextSetFillRadialGradient(CGContext *context, CACircle circle, CGColor
 void CGContextSetStrokeRadialGradient(CGContext *context, CACircle circle, CGColor outerColor, CGFloat innerRadius, CGColor innerColor)
 void CGContextSetFillImagePattern(CGContext *context, CGTextureID textureID, CGRect rect, CARotation rotation, CGFloat alpha)
 void CGContextSetStrokeImagePattern(CGContext *context, CGTextureID textureID, CGRect rect, CARotation rotation, CGFloat alpha)
+void CGContextSetFillLinearGradientStops(CGContext *context, CGPoint start, CGPoint end, CGColor *colors, CGFloat *locations, NSUInteger count)
+void CGContextSetStrokeLinearGradientStops(CGContext *context, CGPoint start, CGPoint end, CGColor *colors, CGFloat *locations, NSUInteger count)
 ```
 
 #### Font Operations (vtable-dispatched via CGLayoutContext)
@@ -234,6 +244,8 @@ void CGContextFontFaceId(CGLayoutContext *context, CGFontID fontID)
 void CGContextClearType(CGLayoutContext *context, BOOL enable)
 void CGContextTextColor(CGLayoutContext *context, CGColor color)
 void CGContextTextBackgroundColor(CGLayoutContext *context, CGColor color)
+int CGContextSetColorEmojiFont(CGLayoutContext *context, char *filename)
+int CGContextSetColorEmojiFontMem(CGLayoutContext *context, void *data, size_t length)
 ```
 
 #### Text Drawing & Measurement
@@ -335,7 +347,7 @@ The `faceIndex` variants select a face within a `.ttc`/`.otc` collection, dispat
 
 **Protocols:** `CGContextResource` — `- (void) didRemoveFromContext:(CGContext *) context`
 
-**Key Ivars:** `_cgBackend` (struct CGBackend), `_currentFrameInfo`, `_currentFramebuffer`, `_viewport` (CGPixelRect), `_gpuTextureMap`, `_shaderMap`, `_deletedTextureIDs`, `_deletedGPUFramebuffers`, `_isRendering` (BOOL), `_isFreshLayer` (BOOL), `_activeShader` (CGShaderID), `_firstRenderTimeStamp`, `_atomicInitializedFramebuffer`, `_renderFramebuffer` (CGFramebuffer *)
+**Key Ivars:** `_cgBackend` (struct CGBackend), `_currentFrameInfo`, `_currentFramebuffer`, `_viewport` (CGPixelRect), `_shaderMap`, `_sharedGPUTextureRegistry` (CGSharedGPUTextureRegistry *, retained, nil if shareID is 0), `_deletedTextureIDs`, `_deletedGPUFramebuffers`, `_isRendering` (BOOL), `_isFreshLayer` (BOOL), `_activeShader` (CGShaderID), `_firstRenderTimeStamp`, `_atomicInitializedFramebuffer`, `_renderFramebuffer` (CGFramebuffer *)
 
 **Framebuffer Types:**
 ```c
@@ -488,6 +500,13 @@ typedef void CGGPUFramebuffer
 - (void) setRGBABytes:(void *) bytes forTextureID:(CGTextureID) textureID
 - (CGPixelSize) bitmapSizeForTextureID:(CGTextureID) textureID
 ```
+
+```objc
+@interface CGContext( SharedGPUTexture)
+- (CGSharedGPUTextureRegistry *) sharedGPUTextureRegistry
+```
+
+The registry is shared by all contexts with the same `shareID` and indexes GPU texture wrappers. A `shareID` 0 context has its own private registry.
 
 ### 3.13. `CGContext+CGImage.h` — Image Creation Within Context
 
@@ -717,7 +736,7 @@ char *CGTextureUTF8String(NSUInteger textureFlags)
 ```
 
 #### `@interface CGSharedGPUTexture : NSObject <MulleObjCThreadSafe>`
-Thread-safe wrapper for OpenGL texture IDs (used for cross-context sharing).
+The ownership wrapper of one GPU texture, shared by every `CGImage` viewing it. Created and indexed by the context's `CGSharedGPUTextureRegistry`. Retaining the wrapper is the ownership, so there is no separate owner count.
 ```objc
 @property( readonly, assign) CGGPUTextureID gpuTexture
 - (instancetype) initWithGPUTexture:(CGGPUTextureID) gpuTexture
@@ -731,7 +750,6 @@ Thread-safe wrapper for OpenGL texture IDs (used for cross-context sharing).
 @property( readonly, assign) NSUInteger textureFlags
 @property( readonly, assign) CGContext *context
 @property( readonly, assign) CGPixelSize bitmapSize
-@property( readonly, retain) CGSharedGPUTexture *sharedGPUTexture
 @property( readonly, assign) NSUInteger debuggingFlags   MULLE_OBJC_THREADSAFE_PROPERTY
 @property( readonly) char *nameUTF8String                 MULLE_OBJC_THREADSAFE_PROPERTY
 ```
@@ -741,6 +759,7 @@ Thread-safe wrapper for OpenGL texture IDs (used for cross-context sharing).
 + (instancetype) imageWithTextureID:(CGTextureID) textureID bitmapSize:(CGPixelSize) bitmapSize textureFlags:(NSUInteger) textureFlags context:(CGContext *) context
 + (instancetype) imageWithGPUTexture:(CGGPUTextureID) gpuTexture bitmapSize:(CGPixelSize) size textureFlags:(NSUInteger) textureFlags context:(CGContext *) context
 + (instancetype) imageWithSharedGPUTexture:(CGSharedGPUTexture *) sharedGPUTexture bitmapSize:(CGPixelSize) size textureFlags:(NSUInteger) textureFlags context:(CGContext *) context
++ (instancetype) imageWithImage:(CGImage *) source nameUTF8String:(char *) nameUTF8String context:(CGContext *) context   // plain CGImage view of source's GPU texture
 + (instancetype) imageWithContentsOfFileUTF8String:(char *) filename textureFlags:(NSUInteger) textureFlags context:(CGContext *) context
 + (instancetype) imageWithFileCData:(struct mulle_data) fileCData textureFlags:(NSUInteger) textureFlags context:(CGContext *) context
 + (instancetype) imageWithRGBABytes:(void *) bytes bitmapSize:(CGPixelSize) bitmapSize textureFlags:(NSUInteger) textureFlags context:(CGContext *) context
@@ -1192,6 +1211,22 @@ frees them uniformly. The public API is a quiet no-op ("none" backend) until a
 backend registers. `CGSystemFontIsAvailable()` is the way to decide whether to
 fall back to shipped fonts.
 
+### 3.32. `CGSharedGPUTextureRegistry.h` — Shared GPU Texture Index
+
+The processor-wide index from GPU texture name to its `CGSharedGPUTexture`. GPU texture names are only unique inside graphics sharing groups, so each `shareID` gets its own registry; all contexts of a sharing group look up the same registry and therefore share the same `CGSharedGPUTexture` objects.
+
+The registry does NOT retain its values, the `CGImage`s do. Its lock makes lookup-and-retain and last-release-and-remove atomic, so two contexts cannot create two wrappers for one GPU texture.
+
+```objc
+@interface CGSharedGPUTextureRegistry : NSObject < MulleObjCThreadSafe>
+
++ (instancetype) registryForShareID:(NSUInteger) shareID
+
+- (CGSharedGPUTexture *) sharedGPUTextureForGPUTexture:(CGGPUTextureID) gpuTexture    // +1 retained, creates on first sight
+- (BOOL) releaseSharedGPUTexture:(CGSharedGPUTexture *) sharedGPUTexture              // YES if this was the last owner
+- (CGSharedGPUTexture *) _sharedGPUTextureForGPUTexture:(CGGPUTextureID) gpuTexture   // diagnostic only, does not retain
+```
+
 ## 4. Performance Characteristics
 
 ### Rendering
@@ -1222,6 +1257,7 @@ fall back to shipped fonts.
 - **CGImage/CGFramebuffer**: Not thread-safe. Bound to the owning context's thread
 - **CGPaint/CGGradient/CGImagePaint/CGBlendedPaint**: Immutable and thread-safe
 - **CGSharedGPUTexture**: Thread-safe (atomic reference counting)
+- **CGSharedGPUTextureRegistry**: Thread-safe; a lock makes lookup-and-retain and last-release-and-remove atomic across sharing contexts
 
 ### Trade-offs
 - **Memory vs. Speed**: Offscreen framebuffers (CGFramebuffer) cache complex drawings, trading GPU memory for rendering speed
