@@ -1,6 +1,7 @@
 ## 0.3.0
 
 
+
 * README now explains how to consume MulleCG as a CMake subproject via `FetchContent/add_subdirectory,` alongside `mulle-sde add`
 * path clipping is documented: `CGContextClip` / `CGContextResetClip` bind subsequent drawing to the current path
 * multi-stop linear gradients are documented: `CGContextSetFillLinearGradientStops` / `CGContextSetStrokeLinearGradientStops`
