@@ -1217,6 +1217,8 @@ The processor-wide index from GPU texture name to its `CGSharedGPUTexture`. GPU 
 
 The registry does NOT retain its values, the `CGImage`s do. Its lock makes lookup-and-retain and last-release-and-remove atomic, so two contexts cannot create two wrappers for one GPU texture.
 
+Registries are process-lifetime: the retained instances are kept in a static map keyed by `shareID` so lookups never resurrect a stale registry. At class teardown (`+deinitialize`) those retained registries are released before the map is destroyed, so a memory checker does not report them as leaks at exit.
+
 ```objc
 @interface CGSharedGPUTextureRegistry : NSObject < MulleObjCThreadSafe>
 
