@@ -79,8 +79,21 @@ static struct
 
 + (void) deinitialize
 {
+   void                         *key;
+   CGSharedGPUTextureRegistry   *registry;
+
    if( MulleObjCClassGetID( self) != @selector( CGSharedGPUTextureRegistry))
       return;
+
+   //
+   // The registries live as long as the process, but the universe is going
+   // away now. Release them, so that they don't look like a leak to a memory
+   // checker at exit.
+   //
+   mulle_map_for( &RegistryMap, key, registry)
+   {
+      [registry release];
+   }
 
    mulle_map_done( &RegistryMap);
    mulle_thread_mutex_done( &ClassStatic.lock);
